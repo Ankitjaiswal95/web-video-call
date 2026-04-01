@@ -1,4 +1,4 @@
-import { Server } from "socket.io";
+﻿import { Server } from "socket.io";
 
 let connections = {}
 let messages = {}
@@ -17,30 +17,29 @@ let timeOnline = {}
 
     io.on("connection", (socket) => {
         socket.on("join-call", (path) => {
-
-
-            if(connections[path] === undefined){
-                connections[path] = []
+            if (connections[path] === undefined) {
+                connections[path] = [];
             }
-            connections[path].push(socket.id);
 
+            const existingUsers = [...connections[path]];
+
+            // Notify existing participants about the new user
+            existingUsers.forEach((existingId) => {
+                io.to(existingId).emit("user-joined", socket.id, [socket.id]);
+            });
+
+            // Let the joining user know who’s already in the room
+            socket.emit("user-joined", socket.id, existingUsers);
+
+            connections[path].push(socket.id);
             timeOnline[socket.id] = Date.now();
 
-           
-
-              for(let a=0; a<connections[path].length; a++){
-                    io.to(connections[path][a]).emit("user-joined", socket.id);
-                    messages[path][a]['sender'], message[path][a]['socket-id-sender']
-                }
-
-                if (messages[path] === undefined){
-                     for(let a=0; a < connections[path].length; ++a){
-                        io.to(socket.id).emit("chat-message", messages[path][a]['data'], messages[path][a]['message'], messages[path][a]['socket-id-sender'])
-
-
-                     }
-                }
-
+            // Send chat history to the joining user
+            if (messages[path] && Array.isArray(messages[path])) {
+                messages[path].forEach((msg) => {
+                    socket.emit("chat-message", msg.sender, msg.data, msg["socket-id-sender"]);
+                });
+            }
         })
 
         socket.on("signal", (toId, message) => {

@@ -284,18 +284,22 @@ export default function VideoMeetComponent() {
                 setVideos((videos) => videos.filter((video) => video.socketId !== id))
             })
 
-            socketRef.current.on('user-joined', (id, clients) => {
-                clients.forEach((socketListId) => {
+            socketRef.current.on('user-joined', (id, clients = []) => {
+                if (!Array.isArray(clients)) {
+                    clients = [];
+                }
 
-                    connections[socketListId] = new RTCPeerConnection(peerConfigConnections)
-                    // Wait for their ice candidate       
+                const createPeer = (socketListId) => {
+                    if (connections[socketListId]) return;
+
+                    connections[socketListId] = new RTCPeerConnection(peerConfigConnections);
+
                     connections[socketListId].onicecandidate = function (event) {
                         if (event.candidate != null) {
-                            socketRef.current.emit('signal', socketListId, JSON.stringify({ 'ice': event.candidate }))
+                            socketRef.current.emit('signal', socketListId, JSON.stringify({ 'ice': event.candidate }));
                         }
-                    }
+                    };
 
-                    // Wait for their video stream
                     connections[socketListId].onaddstream = (event) => {
                         console.log("BEFORE:", videoRef.current);
                         console.log("FINDING ID: ", socketListId);
@@ -304,8 +308,6 @@ export default function VideoMeetComponent() {
 
                         if (videoExists) {
                             console.log("FOUND EXISTING");
-
-                            // Update the stream of the existing video
                             setVideos(videos => {
                                 const updatedVideos = videos.map(video =>
                                     video.socketId === socketListId ? { ...video, stream: event.stream } : video
@@ -314,7 +316,6 @@ export default function VideoMeetComponent() {
                                 return updatedVideos;
                             });
                         } else {
-                            // Create a new video
                             console.log("CREATING NEW");
                             let newVideo = {
                                 socketId: socketListId,
@@ -331,8 +332,6 @@ export default function VideoMeetComponent() {
                         }
                     };
 
-
-                    // Add the local video stream
                     if (window.localStream !== undefined && window.localStream !== null) {
                         connections[socketListId].addStream(window.localStream)
                     } else {
@@ -340,24 +339,25 @@ export default function VideoMeetComponent() {
                         window.localStream = blackSilence()
                         connections[socketListId].addStream(window.localStream)
                     }
-                })
+                };
 
                 if (id === socketIdRef.current) {
                     for (let id2 in connections) {
-                        if (id2 === socketIdRef.current) continue
+                        if (id2 === socketIdRef.current) continue;
 
-                        try {
-                            connections[id2].addStream(window.localStream)
-                        } catch (e) { }
+                        try { connections[id2].addStream(window.localStream) } catch (e) { }
 
                         connections[id2].createOffer().then((description) => {
                             connections[id2].setLocalDescription(description)
                                 .then(() => {
-                                    socketRef.current.emit('signal', id2, JSON.stringify({ 'sdp': connections[id2].localDescription }))
+                                    socketRef.current.emit('signal', id2, JSON.stringify({ 'sdp': connections[id2].localDescription }));
                                 })
-                                .catch(e => console.log(e))
-                        })
+                                .catch(e => console.log(e));
+                        }).catch(e => console.log(e));
                     }
+                } else {
+                    // Another user joined, set up a peer connection for them
+                    createPeer(id);
                 }
             })
         })
