@@ -1,6 +1,6 @@
 import mongoose, { Schema } from "mongoose";
 
-const  meetingScheme = new Schema(
+const meetingSchema = new Schema(
     {
         user_id: {type: String},
         meetingCode: { type: String, required: true},
@@ -9,6 +9,6 @@ const  meetingScheme = new Schema(
     }
 );
 
-const Meeting = mongoose.model("Meeting", meetingScheme);
+const Meeting = mongoose.model("Meeting", meetingSchema);
 export  {Meeting} ;
 

@@ -1,5 +1,5 @@
 import httpStatus from "http-status";
-import bcrypt ,{hash} from "bcrypt";
+import bcrypt from "bcrypt";
 import crypto from "crypto";
 import {User} from "../models/user.model.js";
 import {Meeting} from "../models/meeting.model.js";
@@ -39,7 +39,7 @@ const register = async (req, res) => {
     try{
         const exitingUser = await User.findOne({ username });
         if(exitingUser){
-            return res.status(httpStatus.FOUND).json({ message: "User already exists" });
+            return res.status(httpStatus.CONFLICT).json({ message: "User already exists" });
         }
 
         const hashedPassword = await bcrypt.hash(password ,10);
