@@ -1,0 +1,30 @@
+services:
+  # Backend Web Service
+  - type: web
+    name: web-video-call-backend
+    env: node
+    plan: free
+    rootDir: backend
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: PORT
+        value: 3000
+      - key: MONGODB_URI
+        sync: false # Set this in Render's dashboard to your MongoDB Atlas connection string!
+      - key: FRONTEND_URL
+        sync: false # Optional: Set this to the frontend URL to restrict CORS if desired.
+
+  # Frontend Static Site
+  - type: static
+    name: web-video-call-frontend
+    plan: free
+    rootDir: frontend
+    buildCommand: npm install && npm run build
+    publishDir: build
+    envVars:
+      - key: REACT_APP_BACKEND_URL
+        fromService:
+          name: web-video-call-backend
+          type: web
+          property: url
